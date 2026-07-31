@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>CGPA Calculator</title>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --panel: #ffffff;
+        --text: #1a1d21;
+        --muted: #6b7280;
+        --line: #e6e8eb;
+        --line-strong: #d3d7dc;
+        --accent: #4f46e5;
+        --accent-soft: #eef0fe;
+        --danger: #dc2626;
+        --radius: 12px;
+        --shadow: 0 1px 3px rgba(16, 24, 40, 0.06),
+          0 1px 2px rgba(16, 24, 40, 0.04);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1115;
+          --panel: #171a1f;
+          --text: #e8eaed;
+          --muted: #9aa1ab;
+          --line: #262a30;
+          --line-strong: #333841;
+          --accent: #818cf8;
+          --accent-soft: #1e2130;
+          --danger: #f87171;
+          --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+        padding: 32px 16px 64px;
+      }
+
+      .wrap {
+        max-width: 640px;
+        margin: 0 auto;
+      }
+
+      header {
+        margin-bottom: 24px;
+      }
+
+      header h1 {
+        font-size: 1.5rem;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+
+      header p {
+        color: var(--muted);
+        font-size: 0.925rem;
+        margin-top: 4px;
+      }
+
+      /* Summary */
+      .summary {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr 1fr;
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow: hidden;
+        margin-bottom: 24px;
+        box-shadow: var(--shadow);
+      }
+
+      .summary .cell {
+        background: var(--panel);
+        padding: 18px 16px;
+        text-align: center;
+      }
+
+      .summary .value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .summary .cgpa .value {
+        color: var(--accent);
+      }
+
+      .summary .label {
+        font-size: 0.75rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-top: 2px;
+      }
+
+      /* Course list */
+      .courses {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 76px 76px 52px 36px;
+        gap: 8px;
+        align-items: center;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .row.head {
+        padding-top: 12px;
+        padding-bottom: 12px;
+      }
+
+      .row.head span {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .row.head .c-right {
+        text-align: center;
+      }
+
+      .course:last-of-type {
+        border-bottom: none;
+      }
+
+      input {
+        width: 100%;
+        font: inherit;
+        font-size: 0.925rem;
+        color: var(--text);
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 8px 10px;
+        transition: border-color 0.15s, background 0.15s;
+      }
+
+      input::placeholder {
+        color: var(--muted);
+        opacity: 0.7;
+      }
+
+      input:hover {
+        border-color: var(--line-strong);
+      }
+
+      input:focus {
+        outline: none;
+        border-color: var(--accent);
+        background: var(--panel);
+      }
+
+      input.num {
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* hide number spinners for a cleaner look */
+      input[type="number"]::-webkit-outer-spin-button,
+      input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      input[type="number"] {
+        -moz-appearance: textfield;
+      }
+
+      .grade {
+        text-align: center;
+        font-weight: 650;
+        font-size: 0.85rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+      .grade[data-gp="4"] { color: #059669; }
+      .grade[data-gp="3"] { color: #2563eb; }
+      .grade[data-gp="2"] { color: #d97706; }
+      .grade[data-gp="1"] { color: #ea580c; }
+      .grade[data-gp="0"] { color: var(--danger); }
+
+      .remove {
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 1.1rem;
+        line-height: 1;
+        padding: 6px;
+        border-radius: 8px;
+        transition: color 0.15s, background 0.15s;
+      }
+      .remove:hover {
+        color: var(--danger);
+        background: var(--accent-soft);
+      }
+
+      /* Actions */
+      .actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 16px;
+        flex-wrap: wrap;
+      }
+
+      button.btn {
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 550;
+        cursor: pointer;
+        border-radius: 10px;
+        padding: 10px 16px;
+        border: 1px solid var(--line-strong);
+        background: var(--panel);
+        color: var(--text);
+        transition: border-color 0.15s, background 0.15s, transform 0.05s;
+      }
+      button.btn:hover {
+        border-color: var(--accent);
+      }
+      button.btn:active {
+        transform: translateY(1px);
+      }
+      button.btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      button.btn.primary:hover {
+        filter: brightness(1.05);
+      }
+      button.btn.ghost {
+        border-color: transparent;
+        color: var(--muted);
+        margin-left: auto;
+      }
+      button.btn.ghost:hover {
+        color: var(--danger);
+        border-color: transparent;
+      }
+
+      /* Scale reference */
+      .scale {
+        margin-top: 28px;
+        border-top: 1px solid var(--line);
+        padding-top: 20px;
+      }
+      .scale summary {
+        cursor: pointer;
+        color: var(--muted);
+        font-size: 0.85rem;
+        font-weight: 550;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .scale summary::-webkit-details-marker { display: none; }
+      .scale summary::before {
+        content: "›";
+        display: inline-block;
+        transition: transform 0.15s;
+      }
+      .scale[open] summary::before {
+        transform: rotate(90deg);
+      }
+      .scale-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .scale-grid div {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+        text-align: center;
+        font-size: 0.8rem;
+      }
+      .scale-grid .gp {
+        font-weight: 700;
+        font-size: 1rem;
+        display: block;
+        color: var(--accent);
+      }
+      .scale-grid .rng {
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      footer {
+        margin-top: 32px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+
+      @media (max-width: 480px) {
+        body { padding: 20px 12px 48px; }
+        .summary { grid-template-columns: 1fr; }
+        .row { grid-template-columns: 1fr 60px 60px 46px 32px; gap: 6px; }
+        .row.head span { font-size: 0.65rem; }
+        input { padding: 8px 8px; font-size: 0.875rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>CGPA Calculator</h1>
+        <p>Enter your courses and scores. Everything updates as you type.</p>
+      </header>
+
+      <section class="summary">
+        <div class="cell cgpa">
+          <div class="value" id="cgpa">0.00</div>
+          <div class="label">CGPA</div>
+        </div>
+        <div class="cell">
+          <div class="value" id="units">0</div>
+          <div class="label">Units</div>
+        </div>
+        <div class="cell">
+          <div class="value" id="count">0</div>
+          <div class="label">Courses</div>
+        </div>
+      </section>
+
+      <div class="courses">
+        <div class="row head">
+          <span>Course</span>
+          <span class="c-right">Units</span>
+          <span class="c-right">Score</span>
+          <span class="c-right">Grade</span>
+          <span></span>
+        </div>
+        <div id="list"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="add">+ Add course</button>
+        <button class="btn" id="sample">Load sample</button>
+        <button class="btn ghost" id="clear">Clear all</button>
+      </div>
+
+      <details class="scale">
+        <summary>Grading scale (4.0)</summary>
+        <div class="scale-grid">
+          <div><span class="gp">4.0</span><span class="rng">70–100 · A</span></div>
+          <div><span class="gp">3.0</span><span class="rng">60–69 · B</span></div>
+          <div><span class="gp">2.0</span><span class="rng">50–59 · C</span></div>
+          <div><span class="gp">1.0</span><span class="rng">45–49 · D</span></div>
+          <div><span class="gp">0.0</span><span class="rng">0–44 · F</span></div>
+        </div>
+      </details>
+
+      <footer>CGPA = Σ (grade point × units) ÷ Σ units · saved on this device</footer>
+    </div>
+
+    <script>
+      // ---- Grading model (4.0 scale) ----
+      // A single source of truth so nothing is hardcoded in the UI logic.
+      const SCALE = [
+        { min: 70, gp: 4, letter: "A" },
+        { min: 60, gp: 3, letter: "B" },
+        { min: 50, gp: 2, letter: "C" },
+        { min: 45, gp: 1, letter: "D" },
+        { min: 0, gp: 0, letter: "F" },
+      ];
+
+      function grade(score) {
+        if (score === "" || isNaN(score)) return null;
+        const s = Number(score);
+        if (s < 0 || s > 100) return null;
+        return SCALE.find((g) => s >= g.min);
+      }
+
+      const STORAGE_KEY = "cgpa.courses.v2";
+      const list = document.getElementById("list");
+
+      // ---- Rows ----
+      function makeRow(course = { name: "", units: "", score: "" }) {
+        const row = document.createElement("div");
+        row.className = "row course";
+        row.innerHTML = `
+          <input class="name" type="text" placeholder="Course name" />
+          <input class="num units" type="number" inputmode="numeric" min="1" max="12" placeholder="—" />
+          <input class="num score" type="number" inputmode="numeric" min="0" max="100" placeholder="—" />
+          <div class="grade">—</div>
+          <button class="remove" title="Remove" aria-label="Remove course">×</button>
+        `;
+        row.querySelector(".name").value = course.name;
+        row.querySelector(".units").value = course.units;
+        row.querySelector(".score").value = course.score;
+        row.querySelector(".remove").addEventListener("click", () => {
+          row.remove();
+          if (!list.children.length) addRow();
+          refresh();
+        });
+        row.addEventListener("input", refresh);
+        list.appendChild(row);
+        return row;
+      }
+
+      function addRow(course) {
+        const row = makeRow(course);
+        row.querySelector(".name").focus();
+      }
+
+      // ---- Live calculation ----
+      function refresh() {
+        let totalPoints = 0;
+        let totalUnits = 0;
+        let count = 0;
+
+        for (const row of list.querySelectorAll(".course")) {
+          const name = row.querySelector(".name").value.trim();
+          const units = parseFloat(row.querySelector(".units").value);
+          const score = row.querySelector(".score").value;
+          const g = grade(score);
+          const gradeEl = row.querySelector(".grade");
+
+          if (g) {
+            gradeEl.textContent = `${g.letter} · ${g.gp.toFixed(1)}`;
+            gradeEl.dataset.gp = g.gp;
+          } else {
+            gradeEl.textContent = "—";
+            delete gradeEl.dataset.gp;
+          }
+
+          const counts = (name || score !== "" || !isNaN(units)) && g && !isNaN(units) && units > 0;
+          if (counts) {
+            totalPoints += g.gp * units;
+            totalUnits += units;
+            count++;
+          }
+        }
+
+        document.getElementById("cgpa").textContent =
+          totalUnits > 0 ? (totalPoints / totalUnits).toFixed(2) : "0.00";
+        document.getElementById("units").textContent = totalUnits || 0;
+        document.getElementById("count").textContent = count;
+
+        save();
+      }
+
+      // ---- Persistence ----
+      function save() {
+        const courses = [...list.querySelectorAll(".course")].map((row) => ({
+          name: row.querySelector(".name").value,
+          units: row.querySelector(".units").value,
+          score: row.querySelector(".score").value,
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(courses));
+      }
+
+      function load() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (Array.isArray(saved) && saved.length) {
+            saved.forEach((c) => makeRow(c));
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      // ---- Controls ----
+      document.getElementById("add").addEventListener("click", () => addRow());
+
+      document.getElementById("sample").addEventListener("click", () => {
+        list.innerHTML = "";
+        [
+          { name: "GES 101", units: 2, score: 85 },
+          { name: "MAT 111", units: 4, score: 92 },
+          { name: "CSC 102", units: 4, score: 88 },
+          { name: "PHY 102", units: 3, score: 77 },
+          { name: "STA 115", units: 4, score: 68 },
+        ].forEach((c) => makeRow(c));
+        refresh();
+      });
+
+      document.getElementById("clear").addEventListener("click", () => {
+        list.innerHTML = "";
+        makeRow();
+        refresh();
+      });
+
+      // Enter moves to the next field / adds a row on the last one.
+      list.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        const inputs = [...list.querySelectorAll("input")];
+        const i = inputs.indexOf(e.target);
+        if (i === inputs.length - 1) addRow();
+        else inputs[i + 1].focus();
+        e.preventDefault();
+      });
+
+      // ---- Init ----
+      if (!load()) {
+        makeRow();
+        makeRow();
+        makeRow();
+      }
+      refresh();
+    </script>
+  </body>
+</html>
